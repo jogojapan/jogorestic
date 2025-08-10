@@ -103,10 +103,10 @@ sleep_until() {
 }
 
 # Main scheduler loop
-echo "Starting custom scheduler for: $BACKUP_SCHEDULE"
+echo "Starting custom scheduler for: $JOGORESTIC_BACKUP_SCHEDULE"
 
 # Parse the cron expression
-read -r minute hour day_month month day_week <<< "$(parse_cron "$BACKUP_SCHEDULE")"
+read -r minute hour day_month month day_week <<< "$(parse_cron "$JOGORESTIC_BACKUP_SCHEDULE")"
 
 while true; do
     # Calculate next run time

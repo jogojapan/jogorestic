@@ -4,14 +4,14 @@ set -e
 
 # Get current timestamp
 TIMESTAMP=$(date '+%Y-%m-%d_%H-%M-%S')
-LOG_FILE="${LOG_DIR}/backup_${TIMESTAMP}.log"
+LOG_FILE="${JOGORESTIC_LOG_DIR}/backup_${TIMESTAMP}.log"
 
 # Function to send email notification
 send_email() {
     local subject="$1"
     local body="$2"
     
-    if [[ -n "$SMTP_SERVER" && -n "$EMAIL_FROM" && -n "$EMAIL_TO" ]]; then
+    if [[ -n "$JOGORESTIC_SMTP_SERVER" && -n "$JOGORESTIC_EMAIL_FROM" && -n "$JOGORESTIC_EMAIL_TO" ]]; then
         # Configure msmtp
         cat > /tmp/msmtprc << EOF
 defaults
@@ -20,16 +20,16 @@ tls on
 tls_trust_file /etc/ssl/certs/ca-certificates.crt
 
 account default
-host $SMTP_SERVER
-port $SMTP_PORT
-from $EMAIL_FROM
-user $SMTP_USERNAME
-password $SMTP_PASSWORD
+host $JOGORESTIC_SMTP_SERVER
+port $JOGORESTIC_SMTP_PORT
+from $JOGORESTIC_EMAIL_FROM
+user $JOGORESTIC_SMTP_USERNAME
+password $JOGORESTIC_SMTP_PASSWORD
 EOF
         chmod 600 /tmp/msmtprc
         
         # Send email
-        echo -e "To: $EMAIL_TO\nFrom: $EMAIL_FROM\nSubject: $subject\n\n$body" | msmtp --file=/tmp/msmtprc -t
+        echo -e "To: $JOGORESTIC_EMAIL_TO\nFrom: $JOGORESTIC_EMAIL_FROM\nSubject: $subject\n\n$body" | msmtp --file=/tmp/msmtprc -t
         rm -f /tmp/msmtprc
     fi
 }
@@ -87,7 +87,7 @@ parse_size_to_bytes() {
 echo "Starting backup at $(date)" | tee "$LOG_FILE"
 
 # Split backup directories by comma
-IFS=',' read -ra DIRS <<< "$BACKUP_DIRS"
+IFS=',' read -ra DIRS <<< "$JOGORESTIC_BACKUP_DIRS"
 
 TOTAL_BYTES=0
 BACKUP_SUMMARY=""
@@ -104,7 +104,7 @@ for dir in "${DIRS[@]}"; do
     echo "Backing up directory: $dir" | tee -a "$LOG_FILE"
     
     # Run restic backup with verbose output and capture stats
-    if restic backup "$dir" --verbose --option s3.storage-class="$S3_STORAGE_CLASS" 2>&1 | tee -a "$LOG_FILE"; then
+    if restic backup "$dir" --verbose --option s3.storage-class="$JOGORESTIC_S3_STORAGE_CLASS" 2>&1 | tee -a "$LOG_FILE"; then
         # Extract size from "Added to the repository" line
         SIZE_STR=$(tail -20 "$LOG_FILE" | grep -E "Added to the repository:" | grep -oE '[0-9]+\.?[0-9]*\s*[KMGT]?i?B' | head -1)
         if [ -n "$SIZE_STR" ]; then
@@ -130,10 +130,10 @@ echo "Total data backed up: $(format_bytes $TOTAL_BYTES)" | tee -a "$LOG_FILE"
 
 # Prepare email content
 if [ "$BACKUP_SUCCESS" = true ]; then
-    EMAIL_SUBJECT="✓ $EMAIL_SUBJECT - SUCCESS"
+    EMAIL_SUBJECT="✓ $JOGORESTIC_EMAIL_SUBJECT - SUCCESS"
     EMAIL_STATUS="SUCCESS"
 else
-    EMAIL_SUBJECT="✗ $EMAIL_SUBJECT - FAILED"
+    EMAIL_SUBJECT="✗ $JOGORESTIC_EMAIL_SUBJECT - FAILED"
     EMAIL_STATUS="FAILED"
 fi
 
@@ -144,7 +144,7 @@ Total Data Backed Up: $(format_bytes $TOTAL_BYTES)
 Backup Summary:
 $(echo -e "$BACKUP_SUMMARY")
 
-Repository: $RESTIC_REPOSITORY
+Repository: $JOGORESTIC_RESTIC_REPOSITORY
 Log File: $LOG_FILE
 
 ---

@@ -18,26 +18,26 @@ A lightweight Docker container based on Alpine Linux that performs automated bac
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `AWS_ACCESS_KEY_ID` | AWS Access Key ID | `AKIAIOSFODNN7EXAMPLE` |
-| `AWS_SECRET_ACCESS_KEY` | AWS Secret Access Key | `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY` |
-| `RESTIC_REPOSITORY` | S3 repository path | `s3:s3.eu-north-1.amazonaws.com/my-backup-bucket/backups` |
-| `RESTIC_PASSWORD` | Restic repository password | `my-secure-password` |
+| `JOGORESTIC_AWS_ACCESS_KEY_ID` | AWS Access Key ID | `AKIAIOSFODNN7EXAMPLE` |
+| `JOGORESTIC_AWS_SECRET_ACCESS_KEY` | AWS Secret Access Key | `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY` |
+| `JOGORESTIC_RESTIC_REPOSITORY` | S3 repository path | `s3:s3.eu-north-1.amazonaws.com/my-backup-bucket/backups` |
+| `JOGORESTIC_RESTIC_PASSWORD` | Restic repository password | `my-secure-password` |
 
 ### Optional Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `BACKUP_SCHEDULE` | Cron schedule for backups | `0 2 * * *` (daily at 2 AM) |
-| `BACKUP_DIRS` | Comma-separated list of directories to backup | `/data` |
-| `LOG_DIR` | Directory for storing backup logs | `/logs` |
-| `S3_STORAGE_CLASS` | S3 storage class for uploaded data | `INTELLIGENT_TIERING` |
-| `SMTP_SERVER` | SMTP server hostname | (empty - no email) |
-| `SMTP_PORT` | SMTP server port | `587` |
-| `SMTP_USERNAME` | SMTP username | (empty) |
-| `SMTP_PASSWORD` | SMTP password | (empty) |
-| `EMAIL_FROM` | Sender email address | (empty) |
-| `EMAIL_TO` | Recipient email address | (empty) |
-| `EMAIL_SUBJECT` | Email subject prefix | `Restic Backup Report` |
+| `JOGORESTIC_BACKUP_SCHEDULE` | Cron schedule for backups | `0 2 * * *` (daily at 2 AM) |
+| `JOGORESTIC_BACKUP_DIRS` | Comma-separated list of directories to backup | `/data` |
+| `JOGORESTIC_LOG_DIR` | Directory for storing backup logs | `/logs` |
+| `JOGORESTIC_S3_STORAGE_CLASS` | S3 storage class for uploaded data | `INTELLIGENT_TIERING` |
+| `JOGORESTIC_SMTP_SERVER` | SMTP server hostname | (empty - no email) |
+| `JOGORESTIC_SMTP_PORT` | SMTP server port | `587` |
+| `JOGORESTIC_SMTP_USERNAME` | SMTP username | (empty) |
+| `JOGORESTIC_SMTP_PASSWORD` | SMTP password | (empty) |
+| `JOGORESTIC_EMAIL_FROM` | Sender email address | (empty) |
+| `JOGORESTIC_EMAIL_TO` | Recipient email address | (empty) |
+| `JOGORESTIC_EMAIL_SUBJECT` | Email subject prefix | `Restic Backup Report` |
 
 ## Building the Docker Image
 
@@ -56,12 +56,12 @@ docker build -t jogorestic:latest .
 ```bash
 docker run -d \
   --name jogorestic \
-  -e AWS_ACCESS_KEY_ID="your-access-key" \
-  -e AWS_SECRET_ACCESS_KEY="your-secret-key" \
-  -e RESTIC_REPOSITORY="s3:s3.us-west-2.amazonaws.com/my-backup-bucket/backups" \
-  -e RESTIC_PASSWORD="my-secure-password" \
-  -e BACKUP_SCHEDULE="0 3 * * *" \
-  -e BACKUP_DIRS="/data,/config" \
+  -e JOGORESTIC_AWS_ACCESS_KEY_ID="your-access-key" \
+  -e JOGORESTIC_AWS_SECRET_ACCESS_KEY="your-secret-key" \
+  -e JOGORESTIC_RESTIC_REPOSITORY="s3:s3.us-west-2.amazonaws.com/my-backup-bucket/backups" \
+  -e JOGORESTIC_RESTIC_PASSWORD="my-secure-password" \
+  -e JOGORESTIC_BACKUP_SCHEDULE="0 3 * * *" \
+  -e JOGORESTIC_BACKUP_DIRS="/data,/config" \
   -v /host/data:/data:ro \
   -v /host/config:/config:ro \
   -v /host/logs:/logs \
@@ -73,16 +73,16 @@ docker run -d \
 ```bash
 docker run -d \
   --name jogorestic \
-  -e AWS_ACCESS_KEY_ID="your-access-key" \
-  -e AWS_SECRET_ACCESS_KEY="your-secret-key" \
-  -e RESTIC_REPOSITORY="s3:s3.us-west-2.amazonaws.com/my-backup-bucket/backups" \
-  -e RESTIC_PASSWORD="my-secure-password" \
-  -e SMTP_SERVER="smtp.gmail.com" \
-  -e SMTP_PORT="587" \
-  -e SMTP_USERNAME="your-email@gmail.com" \
-  -e SMTP_PASSWORD="your-app-password" \
-  -e EMAIL_FROM="backups@yourdomain.com" \
-  -e EMAIL_TO="admin@yourdomain.com" \
+  -e JOGORESTIC_AWS_ACCESS_KEY_ID="your-access-key" \
+  -e JOGORESTIC_AWS_SECRET_ACCESS_KEY="your-secret-key" \
+  -e JOGORESTIC_RESTIC_REPOSITORY="s3:s3.us-west-2.amazonaws.com/my-backup-bucket/backups" \
+  -e JOGORESTIC_RESTIC_PASSWORD="my-secure-password" \
+  -e JOGORESTIC_SMTP_SERVER="smtp.gmail.com" \
+  -e JOGORESTIC_SMTP_PORT="587" \
+  -e JOGORESTIC_SMTP_USERNAME="your-email@gmail.com" \
+  -e JOGORESTIC_SMTP_PASSWORD="your-app-password" \
+  -e JOGORESTIC_EMAIL_FROM="backups@yourdomain.com" \
+  -e JOGORESTIC_EMAIL_TO="admin@yourdomain.com" \
   -v /host/data:/data:ro \
   -v /host/logs:/logs \
   jogorestic
@@ -100,25 +100,25 @@ services:
     restart: unless-stopped
     environment:
       # Required S3 and Restic settings
-      AWS_ACCESS_KEY_ID: "your-access-key"
-      AWS_SECRET_ACCESS_KEY: "your-secret-key"
-      S3_STORAGE_CLASS: INTELLIGENT_TIERING
-      RESTIC_REPOSITORY: "s3:s3.us-west-2.amazonaws.com/my-backup-bucket/backups"
-      RESTIC_PASSWORD: "my-secure-password"
+      JOGORESTIC_AWS_ACCESS_KEY_ID: "your-access-key"
+      JOGORESTIC_AWS_SECRET_ACCESS_KEY: "your-secret-key"
+      JOGORESTIC_S3_STORAGE_CLASS: INTELLIGENT_TIERING
+      JOGORESTIC_RESTIC_REPOSITORY: "s3:s3.us-west-2.amazonaws.com/my-backup-bucket/backups"
+      JOGORESTIC_RESTIC_PASSWORD: "my-secure-password"
       
       # Backup configuration
-      BACKUP_SCHEDULE: "0 2 * * *"  # Daily at 2 AM
-      BACKUP_DIRS: "/data,/config,/documents"
-      LOG_DIR: "/logs"
+      JOGORESTIC_BACKUP_SCHEDULE: "0 2 * * *"  # Daily at 2 AM
+      JOGORESTIC_BACKUP_DIRS: "/data,/config,/documents"
+      JOGORESTIC_LOG_DIR: "/logs"
       
       # Email notifications (optional)
-      SMTP_SERVER: "smtp.gmail.com"
-      SMTP_PORT: "587"
-      SMTP_USERNAME: "your-email@gmail.com"
-      SMTP_PASSWORD: "your-app-password"
-      EMAIL_FROM: "backups@yourdomain.com"
-      EMAIL_TO: "admin@yourdomain.com"
-      EMAIL_SUBJECT: "Home Server Backup Report"
+      JOGORESTIC_SMTP_SERVER: "smtp.gmail.com"
+      JOGORESTIC_SMTP_PORT: "587"
+      JOGORESTIC_SMTP_USERNAME: "your-email@gmail.com"
+      JOGORESTIC_SMTP_PASSWORD: "your-app-password"
+      JOGORESTIC_EMAIL_FROM: "backups@yourdomain.com"
+      JOGORESTIC_EMAIL_TO: "admin@yourdomain.com"
+      JOGORESTIC_EMAIL_SUBJECT: "Home Server Backup Report"
     
     volumes:
       # Source directories (read-only)
