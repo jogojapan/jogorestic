@@ -1,6 +1,7 @@
 #!/bin/bash
 
-set -e
+# Don't exit on errors during initialization
+set +e
 
 # Validate required environment variables
 if [[ -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" || -z "$RESTIC_REPOSITORY" || -z "$RESTIC_PASSWORD" ]]; then
@@ -9,6 +10,12 @@ if [[ -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" || -z "$RESTIC_REPO
     exit 1
 fi
 
+echo "Starting jogorestic backup container..."
+echo "Backup directories: $BACKUP_DIRS"
+echo "Log directory: $LOG_DIR"
+echo "Schedule: $BACKUP_SCHEDULE"
+echo "Repository: $RESTIC_REPOSITORY"
+
 # Create log directory if it doesn't exist
 mkdir -p "$LOG_DIR"
 
@@ -16,15 +23,25 @@ mkdir -p "$LOG_DIR"
 echo "Checking if restic repository exists..."
 if ! restic snapshots > /dev/null 2>&1; then
     echo "Initializing restic repository at $RESTIC_REPOSITORY"
-    restic init
+    if ! restic init; then
+        echo "Failed to initialize restic repository. Please check your AWS credentials and S3 permissions."
+        exit 1
+    fi
+    echo "Repository initialized successfully."
+else
+    echo "Repository already exists."
 fi
 
-# Setup cron job
-echo "$BACKUP_SCHEDULE /backup.sh" > /var/spool/cron/crontabs/root
+# Ensure cron directories exist
+mkdir -p /var/spool/cron/crontabs
+mkdir -p /var/log
 
-# Start crond in foreground
-echo "Starting cron daemon with schedule: $BACKUP_SCHEDULE"
-echo "Backup directories: $BACKUP_DIRS"
-echo "Log directory: $LOG_DIR"
+# Setup cron job with proper path
+echo "$BACKUP_SCHEDULE /backup.sh >> /var/log/cron.log 2>&1" > /var/spool/cron/crontabs/root
+chmod 0600 /var/spool/cron/crontabs/root
 
-exec crond -f -d 8
+echo "Cron job configured: $BACKUP_SCHEDULE"
+
+# Start crond without setpgid and with less verbose logging
+echo "Starting cron daemon..."
+exec crond -f -l 2
