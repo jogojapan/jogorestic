@@ -1,0 +1,122 @@
+#!/bin/bash
+
+set -e
+
+# Get current timestamp
+TIMESTAMP=$(date '+%Y-%m-%d_%H-%M-%S')
+LOG_FILE="${LOG_DIR}/backup_${TIMESTAMP}.log"
+
+# Function to send email notification
+send_email() {
+    local subject="$1"
+    local body="$2"
+    
+    if [[ -n "$SMTP_SERVER" && -n "$EMAIL_FROM" && -n "$EMAIL_TO" ]]; then
+        # Configure msmtp
+        cat > /tmp/msmtprc << EOF
+defaults
+auth on
+tls on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+
+account default
+host $SMTP_SERVER
+port $SMTP_PORT
+from $EMAIL_FROM
+user $SMTP_USERNAME
+password $SMTP_PASSWORD
+EOF
+        chmod 600 /tmp/msmtprc
+        
+        # Send email
+        echo -e "To: $EMAIL_TO\nFrom: $EMAIL_FROM\nSubject: $subject\n\n$body" | msmtp --file=/tmp/msmtprc -t
+        rm -f /tmp/msmtprc
+    fi
+}
+
+# Function to format bytes
+format_bytes() {
+    local bytes=$1
+    if [ $bytes -lt 1024 ]; then
+        echo "${bytes}B"
+    elif [ $bytes -lt 1048576 ]; then
+        echo "$((bytes/1024))KB"
+    elif [ $bytes -lt 1073741824 ]; then
+        echo "$((bytes/1048576))MB"
+    else
+        echo "$((bytes/1073741824))GB"
+    fi
+}
+
+echo "Starting backup at $(date)" | tee "$LOG_FILE"
+
+# Split backup directories by comma
+IFS=',' read -ra DIRS <<< "$BACKUP_DIRS"
+
+TOTAL_BYTES=0
+BACKUP_SUMMARY=""
+BACKUP_SUCCESS=true
+
+for dir in "${DIRS[@]}"; do
+    dir=$(echo "$dir" | xargs)  # Trim whitespace
+    
+    if [ ! -d "$dir" ]; then
+        echo "Warning: Directory $dir does not exist, skipping..." | tee -a "$LOG_FILE"
+        continue
+    fi
+    
+    echo "Backing up directory: $dir" | tee -a "$LOG_FILE"
+    
+    # Run restic backup with verbose output and capture stats
+    if restic backup "$dir" --verbose 2>&1 | tee -a "$LOG_FILE"; then
+        # Extract bytes from the last backup summary
+        BYTES_ADDED=$(tail -20 "$LOG_FILE" | grep -E "Added to the repo:" | grep -oE '[0-9]+' | tail -1 || echo "0")
+        if [ -z "$BYTES_ADDED" ]; then
+            BYTES_ADDED=0
+        fi
+        
+        TOTAL_BYTES=$((TOTAL_BYTES + BYTES_ADDED))
+        BACKUP_SUMMARY="${BACKUP_SUMMARY}✓ ${dir}: $(format_bytes $BYTES_ADDED)\n"
+        echo "Successfully backed up $dir ($(format_bytes $BYTES_ADDED))" | tee -a "$LOG_FILE"
+    else
+        echo "Failed to backup $dir" | tee -a "$LOG_FILE"
+        BACKUP_SUMMARY="${BACKUP_SUMMARY}✗ ${dir}: FAILED\n"
+        BACKUP_SUCCESS=false
+    fi
+    
+    echo "" | tee -a "$LOG_FILE"
+done
+
+echo "Backup completed at $(date)" | tee -a "$LOG_FILE"
+echo "Total data backed up: $(format_bytes $TOTAL_BYTES)" | tee -a "$LOG_FILE"
+
+# Prepare email content
+if [ "$BACKUP_SUCCESS" = true ]; then
+    EMAIL_SUBJECT="✓ $EMAIL_SUBJECT - SUCCESS"
+    EMAIL_STATUS="SUCCESS"
+else
+    EMAIL_SUBJECT="✗ $EMAIL_SUBJECT - FAILED"
+    EMAIL_STATUS="FAILED"
+fi
+
+EMAIL_BODY="Backup Status: $EMAIL_STATUS
+Backup Date: $(date)
+Total Data Backed Up: $(format_bytes $TOTAL_BYTES)
+
+Backup Summary:
+$(echo -e "$BACKUP_SUMMARY")
+
+Repository: $RESTIC_REPOSITORY
+Log File: $LOG_FILE
+
+---
+This is an automated backup report from jogorestic."
+
+# Send email notification
+send_email "$EMAIL_SUBJECT" "$EMAIL_BODY"
+
+echo "Email notification sent (if configured)" | tee -a "$LOG_FILE"
+
+if [ "$BACKUP_SUCCESS" = false ]; then
+    exit 1
+fi
