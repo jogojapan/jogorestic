@@ -48,6 +48,42 @@ format_bytes() {
     fi
 }
 
+# Function to parse size with units and convert to bytes
+parse_size_to_bytes() {
+    local size_str="$1"
+    local number=$(echo "$size_str" | grep -oE '[0-9]+\.?[0-9]*')
+    local unit=$(echo "$size_str" | grep -oE '[KMGT]?i?B')
+    
+    if [ -z "$number" ]; then
+        echo "0"
+        return
+    fi
+    
+    # Convert to integer (remove decimal)
+    number=$(echo "$number" | cut -d'.' -f1)
+    
+    case "$unit" in
+        "B")
+            echo "$number"
+            ;;
+        "KiB")
+            echo $((number * 1024))
+            ;;
+        "MiB")
+            echo $((number * 1048576))
+            ;;
+        "GiB") 
+            echo $((number * 1073741824))
+            ;;
+        "TiB")
+            echo $((number * 1099511627776))
+            ;;
+        *)
+            echo "$number"
+            ;;
+    esac
+}
+
 echo "Starting backup at $(date)" | tee "$LOG_FILE"
 
 # Split backup directories by comma
@@ -69,9 +105,11 @@ for dir in "${DIRS[@]}"; do
     
     # Run restic backup with verbose output and capture stats
     if restic backup "$dir" --verbose --option s3.storage-class="$S3_STORAGE_CLASS" 2>&1 | tee -a "$LOG_FILE"; then
-        # Extract bytes from the last backup summary
-        BYTES_ADDED=$(tail -20 "$LOG_FILE" | grep -E "Added to the repo:" | grep -oE '[0-9]+' | tail -1 || echo "0")
-        if [ -z "$BYTES_ADDED" ]; then
+        # Extract size from "Added to the repository" line
+        SIZE_STR=$(tail -20 "$LOG_FILE" | grep -E "Added to the repository:" | grep -oE '[0-9]+\.?[0-9]*\s*[KMGT]?i?B' | head -1)
+        if [ -n "$SIZE_STR" ]; then
+            BYTES_ADDED=$(parse_size_to_bytes "$SIZE_STR")
+        else
             BYTES_ADDED=0
         fi
         
