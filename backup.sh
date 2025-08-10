@@ -68,7 +68,7 @@ for dir in "${DIRS[@]}"; do
     echo "Backing up directory: $dir" | tee -a "$LOG_FILE"
     
     # Run restic backup with verbose output and capture stats
-    if restic backup "$dir" --verbose 2>&1 | tee -a "$LOG_FILE"; then
+    if restic backup "$dir" --verbose --option s3.storage-class="$S3_STORAGE_CLASS" 2>&1 | tee -a "$LOG_FILE"; then
         # Extract bytes from the last backup summary
         BYTES_ADDED=$(tail -20 "$LOG_FILE" | grep -E "Added to the repo:" | grep -oE '[0-9]+' | tail -1 || echo "0")
         if [ -z "$BYTES_ADDED" ]; then

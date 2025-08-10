@@ -30,6 +30,7 @@ A lightweight Docker container based on Alpine Linux that performs automated bac
 | `BACKUP_SCHEDULE` | Cron schedule for backups | `0 2 * * *` (daily at 2 AM) |
 | `BACKUP_DIRS` | Comma-separated list of directories to backup | `/data` |
 | `LOG_DIR` | Directory for storing backup logs | `/logs` |
+| `S3_STORAGE_CLASS` | S3 storage class for uploaded data | `INTELLIGENT_TIERING` |
 | `SMTP_SERVER` | SMTP server hostname | (empty - no email) |
 | `SMTP_PORT` | SMTP server port | `587` |
 | `SMTP_USERNAME` | SMTP username | (empty) |
