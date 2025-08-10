@@ -32,16 +32,6 @@ else
     echo "Repository already exists."
 fi
 
-# Ensure cron directories exist
-mkdir -p /var/spool/cron/crontabs
-mkdir -p /var/log
-
-# Setup cron job with proper path
-echo "$BACKUP_SCHEDULE /backup.sh >> /var/log/cron.log 2>&1" > /var/spool/cron/crontabs/root
-chmod 0600 /var/spool/cron/crontabs/root
-
-echo "Cron job configured: $BACKUP_SCHEDULE"
-
-# Start crond without setpgid and with less verbose logging
-echo "Starting cron daemon..."
-exec crond -f -l 2
+# Start custom scheduler instead of cron
+echo "Starting custom scheduler..."
+exec /scheduler.sh

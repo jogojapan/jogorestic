@@ -2,7 +2,6 @@ FROM alpine:3.19
 
 RUN apk add --no-cache \
     restic \
-    dcron \
     bash \
     curl \
     msmtp \
@@ -11,8 +10,9 @@ RUN apk add --no-cache \
 
 COPY entrypoint.sh /entrypoint.sh
 COPY backup.sh /backup.sh
+COPY scheduler.sh /scheduler.sh
 
-RUN chmod +x /entrypoint.sh /backup.sh
+RUN chmod +x /entrypoint.sh /backup.sh /scheduler.sh
 
 ENV AWS_ACCESS_KEY_ID=""
 ENV AWS_SECRET_ACCESS_KEY=""
