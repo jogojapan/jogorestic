@@ -93,18 +93,16 @@ docker run -d \
 Create a `docker-compose.yml` file:
 
 ```yaml
-version: '3.8'
-
 services:
   jogorestic:
-    build: .
-    # Or use: image: jogorestic:latest
+    image: jogojapan/jogorestic:latest
     container_name: jogorestic
     restart: unless-stopped
     environment:
       # Required S3 and Restic settings
       AWS_ACCESS_KEY_ID: "your-access-key"
       AWS_SECRET_ACCESS_KEY: "your-secret-key"
+      S3_STORAGE_CLASS: INTELLIGENT_TIERING
       RESTIC_REPOSITORY: "s3:s3.us-west-2.amazonaws.com/my-backup-bucket/backups"
       RESTIC_PASSWORD: "my-secure-password"
       
